@@ -14,18 +14,31 @@ import {
 } from "lucide-react";
 import { Gauge } from "@/components/ui/gauge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import bikeImage from "@assets/generated_images/futuristic_red_and_black_motorcycle_side_profile_in_a_dark_showroom_with_neon_accents.png";
+import { useLatestHealthMetrics, useAlerts, useLoyaltyPoints, useVehicles } from "@/hooks/use-api";
 
 export default function Dashboard() {
+  const { data: vehicles } = useVehicles();
+  const vehicle = vehicles?.[0];
+  const { data: healthMetrics } = useLatestHealthMetrics(vehicle?.id);
+  const { data: alerts } = useAlerts(vehicle?.id);
+  const { data: loyaltyData } = useLoyaltyPoints();
+
+  const activeAlert = alerts?.find((a: any) => !a.isRead);
+  const engineTemp = healthMetrics?.engineTemp || 0;
+  const brakeWear = healthMetrics?.brakeWear || 0;
+  const batteryStatus = healthMetrics?.batteryStatus || 0;
+  const overallHealth = healthMetrics?.overallHealth || 0;
+  const loyaltyPoints = loyaltyData?.points || 0;
+
   return (
     <div className="min-h-screen bg-background text-foreground pb-20">
       {/* Header */}
       <header className="p-6 flex justify-between items-center sticky top-0 z-10 bg-background/80 backdrop-blur-md border-b border-border/40">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center border border-primary/50">
-             {/* Abstract Logo */}
              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <path d="M12 2L2 7L12 12L22 7L12 2Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-primary"/>
                 <path d="M2 17L12 22L22 17" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-primary"/>
@@ -50,9 +63,9 @@ export default function Dashboard() {
       <main className="p-6 space-y-8">
         {/* Gauges Section */}
         <section className="grid grid-cols-3 gap-4">
-          <Gauge value={92} label="Engine Temp" unit="°C" color="hsl(var(--primary))" />
-          <Gauge value={70} label="Brake Wear" unit="%" color="#f59e0b" />
-          <Gauge value={85} label="Battery" unit="%" color="#10b981" />
+          <Gauge value={engineTemp} label="Engine Temp" unit="°C" color="hsl(var(--primary))" />
+          <Gauge value={brakeWear} label="Brake Wear" unit="%" color="#f59e0b" />
+          <Gauge value={batteryStatus} label="Battery" unit="%" color="#10b981" />
         </section>
 
         {/* Vehicle Hero Card */}
@@ -73,11 +86,11 @@ export default function Dashboard() {
               <div className="relative z-10 w-full h-full p-6 flex flex-col justify-end">
                 <div className="flex justify-between items-end">
                   <div>
-                    <h2 className="text-2xl font-bold text-white">Hero Xtreme 160R</h2>
-                    <p className="text-sm text-gray-300">KA03 AB 2244</p>
+                    <h2 className="text-2xl font-bold text-white">{vehicle?.model || "Loading..."}</h2>
+                    <p className="text-sm text-gray-300">{vehicle?.registrationNumber || "..."}</p>
                   </div>
                   <div className="bg-white/10 backdrop-blur-md px-3 py-1 rounded-full border border-white/20">
-                     <span className="text-xs font-medium text-white">Health: 98%</span>
+                     <span className="text-xs font-medium text-white">Health: {overallHealth}%</span>
                   </div>
                 </div>
               </div>
@@ -86,28 +99,30 @@ export default function Dashboard() {
         </motion.div>
 
         {/* Alert Section */}
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ delay: 0.3 }}
-        >
-          <Card className="border-l-4 border-l-yellow-500 bg-yellow-500/10">
-            <CardContent className="p-4 flex items-start gap-4">
-              <div className="p-2 bg-yellow-500/20 rounded-full shrink-0">
-                <AlertTriangle className="w-6 h-6 text-yellow-500" />
-              </div>
-              <div className="flex-1">
-                <h3 className="font-semibold text-yellow-500">Coolant performance dropping</h3>
-                <p className="text-sm text-muted-foreground mt-1">Predicted service needed in 3-5 days based on recent ride analytics.</p>
-                <Link href="/booking">
-                  <Button size="sm" className="mt-3 bg-yellow-500 text-black hover:bg-yellow-400 font-semibold w-full sm:w-auto">
-                    Book Check-up
-                  </Button>
-                </Link>
-              </div>
-            </CardContent>
-          </Card>
-        </motion.div>
+        {activeAlert && (
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ delay: 0.3 }}
+          >
+            <Card className="border-l-4 border-l-yellow-500 bg-yellow-500/10">
+              <CardContent className="p-4 flex items-start gap-4">
+                <div className="p-2 bg-yellow-500/20 rounded-full shrink-0">
+                  <AlertTriangle className="w-6 h-6 text-yellow-500" />
+                </div>
+                <div className="flex-1">
+                  <h3 className="font-semibold text-yellow-500">{activeAlert.title}</h3>
+                  <p className="text-sm text-muted-foreground mt-1">{activeAlert.description}</p>
+                  <Link href="/booking">
+                    <Button size="sm" className="mt-3 bg-yellow-500 text-black hover:bg-yellow-400 font-semibold w-full sm:w-auto">
+                      Book Check-up
+                    </Button>
+                  </Link>
+                </div>
+              </CardContent>
+            </Card>
+          </motion.div>
+        )}
 
         {/* Service & Stats Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -130,8 +145,10 @@ export default function Dashboard() {
                         </div>
                     ))}
                  </div>
-                 <Link href="/history" className="text-xs text-primary hover:underline flex items-center">
-                    History <ChevronRight className="w-3 h-3 ml-1" />
+                 <Link href="/history">
+                    <button className="text-xs text-primary hover:underline flex items-center">
+                      History <ChevronRight className="w-3 h-3 ml-1" />
+                    </button>
                  </Link>
               </div>
             </CardContent>
@@ -158,7 +175,7 @@ export default function Dashboard() {
                </div>
                <div className="mt-4 p-2 bg-secondary/50 rounded-lg flex justify-between items-center">
                   <span className="text-xs font-medium">Loyalty Points</span>
-                  <span className="text-sm font-bold text-primary">2,450</span>
+                  <span className="text-sm font-bold text-primary">{loyaltyPoints.toLocaleString()}</span>
                </div>
             </CardContent>
           </Card>
@@ -167,17 +184,13 @@ export default function Dashboard() {
 
       {/* Bottom Navigation */}
       <nav className="fixed bottom-0 left-0 right-0 bg-background/80 backdrop-blur-lg border-t border-border p-4 flex justify-around items-center z-50 pb-safe">
-        <Link href="/">
-           <a className="flex flex-col items-center gap-1 text-primary">
-             <GaugeIcon className="w-6 h-6" />
-             <span className="text-[10px] font-medium">Status</span>
-           </a>
+        <Link href="/" className="flex flex-col items-center gap-1 text-primary">
+          <GaugeIcon className="w-6 h-6" />
+          <span className="text-[10px] font-medium">Status</span>
         </Link>
-        <Link href="/booking">
-           <a className="flex flex-col items-center gap-1 text-muted-foreground hover:text-foreground transition-colors">
-             <Calendar className="w-6 h-6" />
-             <span className="text-[10px] font-medium">Bookings</span>
-           </a>
+        <Link href="/booking" className="flex flex-col items-center gap-1 text-muted-foreground hover:text-foreground transition-colors">
+          <Calendar className="w-6 h-6" />
+          <span className="text-[10px] font-medium">Bookings</span>
         </Link>
         <div className="w-12 h-12 -mt-8 bg-primary rounded-full flex items-center justify-center shadow-lg shadow-primary/40 border-4 border-background">
            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -185,17 +198,13 @@ export default function Dashboard() {
                 <path d="M2 17L12 22L22 17" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
            </svg>
         </div>
-        <Link href="/history">
-           <a className="flex flex-col items-center gap-1 text-muted-foreground hover:text-foreground transition-colors">
-             <History className="w-6 h-6" />
-             <span className="text-[10px] font-medium">History</span>
-           </a>
+        <Link href="/history" className="flex flex-col items-center gap-1 text-muted-foreground hover:text-foreground transition-colors">
+          <History className="w-6 h-6" />
+          <span className="text-[10px] font-medium">History</span>
         </Link>
-        <Link href="/rewards">
-           <a className="flex flex-col items-center gap-1 text-muted-foreground hover:text-foreground transition-colors">
-             <Award className="w-6 h-6" />
-             <span className="text-[10px] font-medium">Rewards</span>
-           </a>
+        <Link href="/rewards" className="flex flex-col items-center gap-1 text-muted-foreground hover:text-foreground transition-colors">
+          <Award className="w-6 h-6" />
+          <span className="text-[10px] font-medium">Rewards</span>
         </Link>
       </nav>
     </div>

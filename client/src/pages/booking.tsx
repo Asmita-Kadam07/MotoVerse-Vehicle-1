@@ -1,42 +1,62 @@
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
 import { motion } from "framer-motion";
-import { ChevronLeft, Calendar as CalendarIcon, Clock, MapPin, CheckCircle2, ShieldCheck } from "lucide-react";
+import { ChevronLeft, Clock, MapPin, CheckCircle2, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Calendar } from "@/components/ui/calendar";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardFooter,
-  CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import stockImage from "@assets/stock_images/mechanic_working_on__783cdcf5.jpg";
+import { useServiceCenters, useCreateBooking, useVehicles } from "@/hooks/use-api";
+
+const DEMO_USER_ID = "fe9d689a-5a56-40ba-bf0a-c9b544b7524b";
 
 export default function Booking() {
-  const [location, setLocation] = useLocation();
+  const [, setLocation] = useLocation();
   const [step, setStep] = useState(1);
   const [date, setDate] = useState<Date | undefined>(new Date());
   const [selectedTime, setSelectedTime] = useState<string | null>(null);
-  const [selectedCenter, setSelectedCenter] = useState("rt-nagar");
+  const [selectedCenterId, setSelectedCenterId] = useState<number>(1);
+  const [bookingId, setBookingId] = useState<string>("");
+
+  const { data: serviceCenters } = useServiceCenters();
+  const { data: vehicles } = useVehicles();
+  const createBooking = useCreateBooking();
 
   const timeSlots = [
     "09:00 AM", "09:30 AM", "10:00 AM", "10:30 AM",
     "11:00 AM", "11:30 AM", "02:00 PM", "02:30 PM"
   ];
 
-  const handleConfirm = () => {
-    // Simulate API call
-    setTimeout(() => {
-        setStep(3); // Success state
-    }, 1000);
+  const handleConfirm = async () => {
+    if (!date || !selectedTime || !vehicles?.[0]) return;
+
+    try {
+      const bookingData = {
+        userId: DEMO_USER_ID,
+        vehicleId: vehicles[0].id,
+        serviceCenterId: selectedCenterId,
+        bookingDate: date.toISOString(),
+        timeSlot: selectedTime,
+        serviceType: "Coolant Check & Top-up",
+        estimatedCost: 450,
+      };
+
+      const result = await createBooking.mutateAsync(bookingData);
+      setBookingId(`#MV-${String(result.id).padStart(4, '0')}`);
+      setStep(3);
+    } catch (error) {
+      console.error("Failed to create booking:", error);
+    }
   };
+
+  const selectedCenter = serviceCenters?.find((c: any) => c.id === selectedCenterId);
 
   return (
     <div className="min-h-screen bg-gray-50 text-gray-900 pb-20 light-mode-container">
@@ -54,7 +74,7 @@ export default function Booking() {
 
       <main className="p-4 max-w-md mx-auto space-y-6">
         
-        {step === 1 && (
+        {step === 1 && serviceCenters && (
             <motion.div 
                 initial={{ opacity: 0, x: 20 }}
                 animate={{ opacity: 1, x: 0 }}
@@ -64,32 +84,30 @@ export default function Booking() {
                     <div className="h-32 bg-gray-200 relative">
                          <img src={stockImage} className="w-full h-full object-cover" alt="Workshop" />
                          <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent p-4">
-                            <h3 className="text-white font-bold">MotoVerse Certified - RT Nagar</h3>
+                            <h3 className="text-white font-bold">{serviceCenters[0]?.name || "Service Center"}</h3>
                          </div>
                     </div>
                     <CardContent className="pt-4">
-                        <RadioGroup value={selectedCenter} onValueChange={setSelectedCenter}>
-                            <div className="flex items-start space-x-2 p-3 rounded-lg border border-primary/20 bg-primary/5">
-                                <RadioGroupItem value="rt-nagar" id="r1" />
-                                <Label htmlFor="r1" className="flex-1 cursor-pointer">
-                                    <div className="font-semibold">RT Nagar Main Center</div>
+                        <RadioGroup value={selectedCenterId.toString()} onValueChange={(val) => setSelectedCenterId(parseInt(val))}>
+                            {serviceCenters.map((center: any) => (
+                              <div key={center.id} className={cn(
+                                "flex items-start space-x-2 p-3 rounded-lg border mt-2",
+                                selectedCenterId === center.id ? "border-primary/20 bg-primary/5" : "border-gray-200 hover:bg-gray-50"
+                              )}>
+                                <RadioGroupItem value={center.id.toString()} id={`center-${center.id}`} />
+                                <Label htmlFor={`center-${center.id}`} className="flex-1 cursor-pointer">
+                                    <div className="font-semibold">{center.name}</div>
                                     <div className="text-xs text-gray-500 flex items-center gap-1 mt-1">
-                                        <MapPin className="w-3 h-3" /> 2.4 km away • 4.8 ★
+                                        <MapPin className="w-3 h-3" /> {center.distance} km away • {center.rating} ★
                                     </div>
-                                    <div className="mt-2 text-xs text-green-600 flex items-center gap-1 bg-green-100 w-fit px-2 py-0.5 rounded-full">
-                                        <ShieldCheck className="w-3 h-3" /> Genuine Parts Verified
-                                    </div>
+                                    {center.isVerified && (
+                                      <div className="mt-2 text-xs text-green-600 flex items-center gap-1 bg-green-100 w-fit px-2 py-0.5 rounded-full">
+                                          <ShieldCheck className="w-3 h-3" /> Genuine Parts Verified
+                                      </div>
+                                    )}
                                 </Label>
-                            </div>
-                            <div className="flex items-start space-x-2 p-3 rounded-lg border border-gray-200 hover:bg-gray-50 mt-2">
-                                <RadioGroupItem value="jayanagar" id="r2" />
-                                <Label htmlFor="r2" className="flex-1 cursor-pointer">
-                                    <div className="font-semibold">Jayanagar Service Hub</div>
-                                    <div className="text-xs text-gray-500 flex items-center gap-1 mt-1">
-                                        <MapPin className="w-3 h-3" /> 5.1 km away • 4.6 ★
-                                    </div>
-                                </Label>
-                            </div>
+                              </div>
+                            ))}
                         </RadioGroup>
                     </CardContent>
                     <CardFooter>
@@ -105,7 +123,7 @@ export default function Booking() {
                 animate={{ opacity: 1, x: 0 }}
                 className="space-y-6"
             >
-                {/* Calendar Strip (Simplified) */}
+                {/* Calendar Strip */}
                 <div className="bg-white p-4 rounded-xl shadow-sm border">
                     <h3 className="text-sm font-medium mb-3 text-gray-500 uppercase tracking-wider">Select Date</h3>
                     <div className="flex overflow-x-auto gap-2 pb-2 no-scrollbar">
@@ -166,10 +184,10 @@ export default function Booking() {
                          <Button 
                             size="lg" 
                             className="px-8" 
-                            disabled={!selectedTime}
+                            disabled={!selectedTime || createBooking.isPending}
                             onClick={handleConfirm}
                          >
-                            Confirm Booking
+                            {createBooking.isPending ? "Booking..." : "Confirm Booking"}
                          </Button>
                      </div>
                 </div>
@@ -187,14 +205,14 @@ export default function Booking() {
                 </div>
                 <h2 className="text-2xl font-bold text-gray-900">Booking Confirmed!</h2>
                 <p className="text-gray-500 max-w-[250px]">
-                    Your appointment at <span className="font-semibold text-gray-900">MotoVerse RT Nagar</span> is set for <span className="font-semibold text-gray-900">{selectedTime}, {format(date!, 'MMM d')}</span>.
+                    Your appointment at <span className="font-semibold text-gray-900">{selectedCenter?.name || "MotoVerse Center"}</span> is set for <span className="font-semibold text-gray-900">{selectedTime}, {date ? format(date, 'MMM d') : ''}</span>.
                 </p>
                 
                 <Card className="w-full border-dashed border-2 border-gray-200 bg-gray-50/50">
                     <CardContent className="p-4 space-y-2 text-sm text-left">
                         <div className="flex justify-between">
                             <span className="text-gray-500">Service ID</span>
-                            <span className="font-mono font-medium">#MV-8829</span>
+                            <span className="font-mono font-medium">{bookingId}</span>
                         </div>
                         <div className="flex justify-between">
                             <span className="text-gray-500">Advisor</span>
