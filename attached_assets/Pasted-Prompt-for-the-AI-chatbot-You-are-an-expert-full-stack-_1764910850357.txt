@@ -1,0 +1,88 @@
+Prompt for the AI chatbot
+
+You are an expert full-stack engineer.
+I will upload a PDF pitch deck that describes an app for proactive vehicle health monitoring and transparent servicing (Hero Pulse / Moto Verse style, with rider app, workshop console, WhatsApp bot, analytics, etc.).
+
+Your task:
+
+Understand the product
+
+Read the entire PDF carefully.
+
+Extract the core features, user flows and agents mentioned (mobile app for riders, WhatsApp bot, workshop advisor console, analytics portal, anomaly-detection engine, notifications, scheduling, loyalty points, etc.).
+
+Infer any missing but obvious details needed to make the product usable.
+
+Propose the architecture
+
+Frontend: React.js (web + React components that can also be wrapped for mobile later).
+
+Backend: Python (prefer FastAPI or Django REST Framework – you choose and state why).
+
+Database: SQL database (PostgreSQL by default).
+
+Clearly list all services/modules: auth, user profiles, vehicles, sensor/telemetry ingestion, anomaly detection, service recommendations, booking & scheduling, notifications (WhatsApp + in-app), loyalty points, admin/analytics dashboards.
+
+Generate working code (MVP)
+
+Backend (Python)
+
+Project structure.
+
+Models/schema for users, vehicles, service history, alerts, bookings, workshops, loyalty points, etc.
+
+REST API endpoints (with example implementations) for:
+
+User registration/login (JWT based).
+
+Registering vehicles and their parts.
+
+Ingesting sensor/telemetry events.
+
+Listing anomalies and alerts for a rider.
+
+Creating/updating service bookings and slots.
+
+Marking service as completed + updating loyalty points.
+
+Basic analytics endpoints needed for the workshop console & RCA/CAPA portal.
+
+Example “dummy” anomaly-detection logic in Python that can later be replaced with real ML.
+
+Frontend (React.js)
+
+A simple but clean React app with:
+
+Rider dashboard: vehicle health cards, upcoming service reminders, alerts timeline.
+
+Booking flow: choose workshop, choose slot, confirm booking.
+
+Service history & loyalty points screen.
+
+Workshop advisor console (separate route) to see today’s bookings, vehicles in-service, and part verification status.
+
+Use React Router and basic global state management (Context API or Redux – choose one and explain).
+
+For each page, provide React components with example JSX and API calls to the backend you defined.
+
+Integration details
+
+Show how the React frontend calls each key backend endpoint (sample fetch/axios calls).
+
+Provide instructions to run everything locally:
+
+Backend: installation commands, how to start the dev server.
+
+Frontend: installation commands, how to start the React dev server.
+
+Any .env examples for API URLs and DB connection.
+
+Output format
+
+First: brief architecture overview (1–2 paragraphs + a bullet list of modules).
+
+Then: code blocks for backend (Python) and frontend (React) in a clear, organized manner.
+
+Avoid pseudo-code as much as possible; generate runnable starter code.
+
+Use the information in the uploaded PDF to align the naming, flows, and features with the personas, tech stack and ROI metrics shown there.
